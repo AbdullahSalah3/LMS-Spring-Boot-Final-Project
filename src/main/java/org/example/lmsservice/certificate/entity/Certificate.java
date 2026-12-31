@@ -39,4 +39,44 @@ public class Certificate {
 
     @Column(name = "issued_at", nullable = false)
     private Instant issuedAt = Instant.now();
+
+    public static Builder builder() {
+        return new Builder();
+    }
+
+    public static class Builder {
+        private Enrollment enrollment;
+        private String verificationCode;
+        private BigDecimal finalGrade;
+        private Instant issuedAt = Instant.now();
+
+        public Builder enrollment(Enrollment enrollment) {
+            this.enrollment = enrollment;
+            return this;
+        }
+
+        public Builder verificationCode(String verificationCode) {
+            this.verificationCode = verificationCode;
+            return this;
+        }
+
+        public Builder finalGrade(BigDecimal finalGrade) {
+            this.finalGrade = finalGrade;
+            return this;
+        }
+
+        public Builder issuedAt(Instant issuedAt) {
+            this.issuedAt = issuedAt;
+            return this;
+        }
+
+        public Certificate build() {
+            Certificate certificate = new Certificate();
+            certificate.setEnrollment(enrollment);
+            certificate.setVerificationCode(verificationCode);
+            certificate.setFinalGrade(finalGrade);
+            certificate.setIssuedAt(issuedAt);
+            return certificate;
+        }
+    }
 }

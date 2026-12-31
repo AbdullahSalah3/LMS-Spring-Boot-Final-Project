@@ -39,4 +39,7 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
 
     @EntityGraph(attributePaths = {"student", "cohort", "cohort.course"})
     Optional<Enrollment> findDetailedById(Long id);
+
+    @EntityGraph(attributePaths = {"student", "cohort", "cohort.course", "cohort.course.instructor"})
+    List<Enrollment> findAllByCohortId(Long cohortId);
 }
