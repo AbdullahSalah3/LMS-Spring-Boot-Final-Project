@@ -4,6 +4,15 @@
 erDiagram
   USERS ||--o{ REFRESH_TOKENS : owns
   USERS ||--o{ COURSES : teaches
+  COURSES {
+    bigint id PK
+    string title
+    string description
+    string course_level
+    string status
+    bigint instructor_id FK
+    bigint prerequisite_id FK
+  }
   COURSES ||--o{ LESSONS : contains
   COURSES }o--o{ TAGS : tagged
   COURSES ||--o{ COHORTS : runs

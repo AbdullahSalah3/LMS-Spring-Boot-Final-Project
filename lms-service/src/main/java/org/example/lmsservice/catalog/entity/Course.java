@@ -50,7 +50,7 @@ public class Course {
     private String description;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(name = "course_level", nullable = false, length = 20)
     private CourseLevel level;
 
     @Enumerated(EnumType.STRING)
