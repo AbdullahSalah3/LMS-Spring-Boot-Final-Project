@@ -6,7 +6,7 @@ services:
       APP_USER: ${DB_USERNAME:-lms}
       APP_USER_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
     ports:
-      - "1521:1521"
+      - "127.0.0.1:1521:1521"
     volumes:
       - oracle-data:/opt/oracle/oradata
     healthcheck:
@@ -18,7 +18,7 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     volumes:
       - redis-data:/data
     healthcheck:
@@ -26,6 +26,25 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+  assistant-service:
+    build:
+      context: ./assistant-service
+      dockerfile: Dockerfile
+    expose:
+      - "8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      INTERNAL_ASSISTANT_KEY: ${INTERNAL_ASSISTANT_KEY:?Set INTERNAL_ASSISTANT_KEY in .env}
+      AI_PROVIDER: ${AI_PROVIDER:-google-genai}
+      AI_MODEL: ${AI_MODEL:-gemini-2.5-flash}
+      AI_API_KEY: ${AI_API_KEY:-not-configured}
+      AI_API_KEY_CONFIGURED: ${AI_API_KEY:-}
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8081/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
   lms-service:
     build:
       context: ./lms-service
@@ -48,13 +67,19 @@ services:
       ASSISTANT_RATE_LIMIT: ${ASSISTANT_RATE_LIMIT:-10}
       ASSISTANT_RATE_WINDOW: ${ASSISTANT_RATE_WINDOW:-1h}
       ASSISTANT_TIMEOUT: ${ASSISTANT_TIMEOUT:-20s}
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
     depends_on:
       oracle:
         condition: service_healthy
       redis:
         condition: service_healthy
-
-# Add assistant-service here when its separate module is available; this module does not build it.
+      assistant-service:
+        condition: service_healthy
 volumes:
   oracle-data:
   redis-data:

@@ -1,4 +1,4 @@
-name: LMS service CI
+name: Route LMS CI
 
 on:
   push:
@@ -16,9 +16,15 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+          cache-dependency-path: |
+            lms-service/pom.xml
+            assistant-service/pom.xml
       - name: Test
         working-directory: lms-service
         run: bash ./mvnw --batch-mode verify
+      - name: Test assistant service
+        working-directory: lms-service
+        run: bash ./mvnw --batch-mode -f ../assistant-service/pom.xml verify
 
   image:
     needs: test
@@ -26,8 +32,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
-      - name: Build container image
+      - name: Build LMS container image
         uses: docker/build-push-action@v6
         with:
           context: ./lms-service
+          push: false
+      - name: Build assistant container image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./assistant-service
           push: false
