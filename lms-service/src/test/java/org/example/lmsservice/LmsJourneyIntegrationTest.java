@@ -48,7 +48,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-@Testcontainers(disabledWithoutDocker = true)
+@Testcontainers
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureTestRestTemplate
 @ActiveProfiles("test")
@@ -71,6 +71,7 @@ class LmsJourneyIntegrationTest {
     static void containers(DynamicPropertyRegistry registry) {
         registry.add("spring.datasource.url", () -> "jdbc:oracle:thin:@" + ORACLE.getHost() + ":"
                 + ORACLE.getMappedPort(1521) + "/FREEPDB1");
+        registry.add("spring.datasource.driver-class-name", () -> "oracle.jdbc.OracleDriver");
         registry.add("spring.datasource.username", () -> "lms");
         registry.add("spring.datasource.password", () -> "test-oracle-password");
         registry.add("spring.sql.init.mode", () -> "always");

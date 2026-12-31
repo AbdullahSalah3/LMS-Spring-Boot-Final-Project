@@ -26,9 +26,7 @@ flowchart LR
   Assistant --> Gemini[Gemini by default, configurable provider]
 ```
 
-![Route LMS ERD](docs/erd.png)
-
-The Mermaid source for the relationships is in [docs/erd.md](docs/erd.md).
+The current Mermaid ERD is maintained in [docs/erd.md](docs/erd.md); the courses table stores `course_level` while the Java and API field remains `level`.
 
 ## Course detail query: lazy-load baseline and fix
 
@@ -130,7 +128,7 @@ If the assistant is down or times out, a lesson question returns `503 ASSISTANT_
 
 ## Validation and API clients
 
-Run the LMS checks from `lms-service` with `.\mvnw.cmd --batch-mode verify`, and assistant checks with `.\mvnw.cmd -f ..\assistant-service\pom.xml --batch-mode verify`. Both service test suites use JUnit 5; assistant unit tests mock Spring AI’s `ChatClient.Builder`. `LmsJourneyIntegrationTest` uses Oracle and Redis Testcontainers and is skipped if Docker is unavailable. The requested live register-to-certificate plus assistant-down E2E is pending in environments without Docker; no live provider call is made unless `AI_API_KEY` is set.
+Run the LMS checks from `lms-service` with `.\mvnw.cmd --batch-mode verify`, and assistant checks with `.\mvnw.cmd -f ..\assistant-service\pom.xml --batch-mode verify`. Both service test suites use JUnit 5; assistant unit tests mock Spring AI’s `ChatClient.Builder`. `LmsJourneyIntegrationTest` runs in the Maven `verify` phase, requires Docker, starts Oracle and Redis through Testcontainers, and verifies registration through certificate verification plus assistant-down behavior. No live provider call is made unless `AI_API_KEY` is set.
 
 Import `postman/route-lms.postman_collection.json` and `postman/route-lms.postman_environment.json` into Postman. Login requests save access tokens automatically; use the setup requests to capture the IDs needed by later requests.
 
