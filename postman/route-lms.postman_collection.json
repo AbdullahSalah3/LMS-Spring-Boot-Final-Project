@@ -1,0 +1,143 @@
+{
+  "info": {
+    "name": "Route LMS API",
+    "_postman_id": "4e7a2609-79d7-4590-aed5-117d6dc122bf",
+    "description": "Route LMS service collection. Login requests save access tokens into the active environment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth and users",
+      "item": [
+        {
+          "name": "Register student",
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\n  \"fullName\": \"Student Name\",\n  \"email\": \"student@example.com\",\n  \"password\": \"StudentPass123\",\n  \"phone\": \"01012345678\"\n}"},
+            "url": "{{baseUrl}}/api/v1/auth/register"
+          }
+        },
+        {
+          "name": "Login student (save token)",
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["const body = pm.response.json();", "pm.environment.set('token', body.accessToken);", "pm.environment.set('refreshToken', body.refreshToken);"]}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\n  \"email\": \"student@example.com\",\n  \"password\": \"StudentPass123\"\n}"},
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Login instructor (save token)",
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.environment.set('instructorToken', pm.response.json().accessToken);"]}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\n  \"email\": \"instructor1@routelms.local\",\n  \"password\": \"RouteLms2026\"\n}"},
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Login admin (save token)",
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.environment.set('adminToken', pm.response.json().accessToken);"]}}],
+          "request": {
+            "method": "POST",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\n  \"email\": \"admin@routelms.local\",\n  \"password\": \"RouteLms2026\"\n}"},
+            "url": "{{baseUrl}}/api/v1/auth/login"
+          }
+        },
+        {
+          "name": "Refresh token",
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"refreshToken\":\"{{refreshToken}}\"}"}, "url": "{{baseUrl}}/api/v1/auth/refresh"}
+        },
+        {
+          "name": "Logout",
+          "request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}, {"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"refreshToken\":\"{{refreshToken}}\"}"}, "url": "{{baseUrl}}/api/v1/auth/logout"}
+        },
+        {
+          "name": "Current user",
+          "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": "{{baseUrl}}/api/v1/users/me"}
+        },
+        {
+          "name": "Create instructor (admin)",
+          "request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{adminToken}}"}, {"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"fullName\":\"Instructor Two\",\"email\":\"new-instructor@example.com\",\"password\":\"InstructorPass123\"}"}, "url": "{{baseUrl}}/api/v1/admin/users"}
+        }
+      ]
+    },
+    {
+      "name": "Catalog",
+      "item": [
+        {
+          "name": "Create course (instructor)",
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.environment.set('courseId', pm.response.json().id);"]}}],
+          "request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{instructorToken}}"}, {"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"title\":\"Postman Course\",\"description\":\"Course created from Postman\",\"level\":\"BEGINNER\",\"tags\":[\"Java\"]}"}, "url": "{{baseUrl}}/api/v1/courses"}
+        },
+        {
+          "name": "Add lesson",
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.environment.set('lessonId', pm.response.json().id);"]}}],
+          "request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{instructorToken}}"}, {"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"title\":\"Lesson One\",\"content\":\"Lesson content\",\"orderIndex\":1,\"durationMinutes\":30}"}, "url": "{{baseUrl}}/api/v1/courses/{{courseId}}/lessons"}
+        },
+        {"name": "Publish course", "request": {"method": "PATCH", "header": [{"key": "Authorization", "value": "Bearer {{instructorToken}}"}], "url": "{{baseUrl}}/api/v1/courses/{{courseId}}/publish"}},
+        {"name": "List published courses", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": "{{baseUrl}}/api/v1/courses?q=Postman&size=10&sort=newest"}},
+        {"name": "Course detail", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": "{{baseUrl}}/api/v1/courses/{{courseId}}"}},
+        {"name": "Update course", "request": {"method": "PUT", "header": [{"key": "Authorization", "value": "Bearer {{instructorToken}}"}, {"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"title\":\"Postman Course Updated\",\"description\":\"Updated course text\",\"level\":\"BEGINNER\",\"tags\":[\"Java\"]}"}, "url": "{{baseUrl}}/api/v1/courses/{{courseId}}"}
+      ]
+    },
+    {
+      "name": "Cohorts and enrollment",
+      "item": [
+        {
+          "name": "Create cohort (admin)",
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.environment.set('cohortId', pm.response.json().id);"]}}],
+          "request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{adminToken}}"}, {"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"courseId\":{{courseId}},\"name\":\"Postman Cohort\",\"startDate\":\"2030-01-01\",\"endDate\":\"2030-02-01\",\"capacity\":20}"}, "url": "{{baseUrl}}/api/v1/admin/cohorts"}
+        },
+        {
+          "name": "Enroll (student)",
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.environment.set('enrollmentId', pm.response.json().id);"]}}],
+          "request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": "{{baseUrl}}/api/v1/cohorts/{{cohortId}}/enrollments"}
+        },
+        {"name": "Withdraw before start", "request": {"method": "DELETE", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": "{{baseUrl}}/api/v1/enrollments/{{enrollmentId}}"}},
+        {
+          "name": "Re-enroll withdrawn student",
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.environment.set('enrollmentId', pm.response.json().id);"]}}],
+          "request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": "{{baseUrl}}/api/v1/cohorts/{{cohortId}}/enrollments"}
+        },
+        {"name": "Start cohort", "request": {"method": "PATCH", "header": [{"key": "Authorization", "value": "Bearer {{adminToken}}"}, {"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"status\":\"IN_PROGRESS\"}"}, "url": "{{baseUrl}}/api/v1/admin/cohorts/{{cohortId}}/status"}},
+        {"name": "Complete lesson", "request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": "{{baseUrl}}/api/v1/enrollments/{{enrollmentId}}/lessons/{{lessonId}}/complete"}},
+        {"name": "My enrollments", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": "{{baseUrl}}/api/v1/enrollments/me"}},
+        {"name": "Cohort enrollment page", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{adminToken}}"}], "url": "{{baseUrl}}/api/v1/admin/cohorts/{{cohortId}}/enrollments?page=0&size=10"}}
+      ]
+    },
+    {
+      "name": "Grading",
+      "item": [
+        {
+          "name": "Create assignment",
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.environment.set('assignmentId', pm.response.json().id);"]}}],
+          "request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{instructorToken}}"}, {"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"title\":\"Assignment One\",\"description\":\"Complete the task\",\"maxScore\":100,\"dueAt\":\"2030-01-30T12:00:00Z\",\"latePolicy\":\"FIXED_PENALTY\",\"penaltyPercent\":10}"}, "url": "{{baseUrl}}/api/v1/cohorts/{{cohortId}}/assignments"}
+        },
+        {
+          "name": "Submit assignment",
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["pm.environment.set('submissionId', pm.response.json().id);"]}}],
+          "request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}, {"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"content\":\"My submission text\"}"}, "url": "{{baseUrl}}/api/v1/assignments/{{assignmentId}}/submissions"}
+        },
+        {"name": "Grade submission", "request": {"method": "PUT", "header": [{"key": "Authorization", "value": "Bearer {{instructorToken}}"}, {"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"score\":90,\"feedback\":\"Good work\"}"}, "url": "{{baseUrl}}/api/v1/submissions/{{submissionId}}/grade"}},
+        {"name": "Get submission", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": "{{baseUrl}}/api/v1/submissions/{{submissionId}}"}},
+        {"name": "Draft AI feedback", "request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{instructorToken}}"}], "url": "{{baseUrl}}/api/v1/assignments/{{assignmentId}}/ai-feedback"}}
+      ]
+    },
+    {
+      "name": "Certificates, reports, and assistant",
+      "item": [
+        {"name": "Close cohort (admin)", "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["const codes = pm.response.json().verificationCodes;", "if (codes && codes.length) pm.environment.set('verificationCode', codes[0]);"]}}], "request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{adminToken}}"}], "url": "{{baseUrl}}/api/v1/admin/cohorts/{{cohortId}}/close"}},
+        {"name": "Verify certificate", "request": {"method": "GET", "url": "{{baseUrl}}/api/v1/certificates/verify/{{verificationCode}}"}},
+        {"name": "Leaderboard", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}], "url": "{{baseUrl}}/api/v1/cohorts/{{cohortId}}/leaderboard"}},
+        {"name": "Cohort report (admin)", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{adminToken}}"}], "url": "{{baseUrl}}/api/v1/admin/reports/cohorts?minEnrollments=5"}},
+        {"name": "Ask lesson question", "request": {"method": "POST", "header": [{"key": "Authorization", "value": "Bearer {{token}}"}, {"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\"question\":\"Explain this lesson\"}"}, "url": "{{baseUrl}}/api/v1/lessons/{{lessonId}}/ask"}},
+        {"name": "Archive course", "request": {"method": "PATCH", "header": [{"key": "Authorization", "value": "Bearer {{instructorToken}}"}], "url": "{{baseUrl}}/api/v1/courses/{{courseId}}/archive"}}
+      ]
+    }
+  ]
+}
