@@ -17,5 +17,4 @@ public interface CourseRepository extends JpaRepository<Course, Long>, JpaSpecif
     @EntityGraph(attributePaths = {"instructor", "tags", "lessons"})
     @Query("select distinct c from Course c where c.id = :id")
     Optional<Course> findDetailedById(@Param("id") Long id);
-
 }
