@@ -1,19 +1,19 @@
-# Route LMS — LMS service
+# Route LMS — monorepo
 
-This repository module contains the Route LMS REST API on port `8080`. The assistant service is intentionally not implemented here.
+This repository contains two Spring Boot services: `lms-service` (REST API on port `8080`) and `assistant-service` (internal AI API on port `8081`). Oracle 23ai Free and Redis provide LMS persistence and caching; Compose keeps the assistant port inside the Docker network.
 
 ## Decisions
 
 - The existing Spring Boot `4.2.1` version is retained because it supports Java 21 and exceeds the requested Spring Boot 3.4 baseline.
 - The local development profile expects Oracle 23ai Free and Redis from Compose; automated context tests use an isolated H2 database so they can run without Docker.
-- The assistant URL and shared key are configured for the future assistant service, but no assistant-service application or model provider is included in this module.
+- The assistant defaults to Spring AI Google GenAI (`google-genai`); OpenAI is also configured as a selectable provider. A blank local AI key keeps the assistant healthy but requests return `503` until a real key is added.
 - Cohort start dates are accepted from today onward, and the end date must be strictly after the start date.
 
 ## Local persistence foundation
 
-Copy `.env.example` to `.env`, change the local passwords, and start Oracle, Redis, and the LMS service with `docker compose -f docker-compose.yml up --build -d`. The Oracle schema is initialized from `src/main/resources/schema.sql` and Hibernate validates it rather than creating tables. Dev seeding runs only with the `dev` profile and only while the user table is empty; seeded users share the development password `RouteLms2026`.
+Copy `.env.example` to `.env` once, then start the whole stack with `docker compose up --build -d`. The Oracle schema is initialized from `lms-service/src/main/resources/schema.sql` and Hibernate validates it rather than creating tables. Dev seeding runs only with the `dev` profile and only while the user table is empty; seeded users share the development password `RouteLms2026`.
 
-Run the test suite with `bash ./mvnw test` in CI or `.\mvnw.cmd test` on Windows. Swagger UI is served at `/swagger-ui.html` after the service starts.
+The LMS Swagger UI is at `http://localhost:8080/swagger-ui.html`. The assistant Swagger UI is available only from the Docker network at `http://assistant-service:8081/swagger-ui.html`.
 
 ## Architecture
 
@@ -22,7 +22,8 @@ flowchart LR
   Client --> API[Spring Boot LMS API :8080]
   API --> Oracle[(Oracle 23ai Free)]
   API --> Redis[(Redis cache)]
-  API -. optional internal HTTP .-> Assistant[assistant-service, separate module]
+  API -. internal HTTP + shared key .-> Assistant[assistant-service :8081]
+  Assistant --> Gemini[Gemini by default, configurable provider]
 ```
 
 ![Route LMS ERD](docs/erd.png)
@@ -48,21 +49,29 @@ Hibernate: select distinct c1_0... from courses c1_0 join users i1_0 on i1_0.id=
 
 ## Setup and configuration
 
-Requirements: Java 21, Docker Compose, and Maven (the wrapper is included). Copy `.env.example` to `.env`, replace every placeholder secret, and run `docker compose up --build -d`. This starts Oracle 23ai Free, Redis, and the LMS service on port `8080`; Compose waits for Oracle and Redis health checks before starting the API. The runtime image is multi-stage and runs as the non-root `lms` user. The Compose file leaves a comment for a future assistant-service module but does not build it.
+Requirements: Java 21 and Docker Compose. Create `.env` from `.env.example` (a local `.env` is already provided); the database, JWT, and internal service secrets are local-only random values. Fill `AI_API_KEY` from your provider when you want live AI responses; it is intentionally blank by default. Run `docker compose up --build -d` to start Oracle, Redis, and both services. Compose waits for healthy dependencies; LMS port `8080` is published, Oracle and Redis bind only to host loopback, and assistant port `8081` remains internal. Both service images use multi-stage builds and run as non-root users.
 
-To run the service directly on the host, start only its dependencies with `docker compose -f docker-compose.yml up -d oracle redis`, set `DB_URL` to use `localhost`, and run `.\mvnw.cmd spring-boot:run` from PowerShell. The default profile is `dev`; the `prod` profile disables SQL logging and requires its database, Redis, JWT, CORS, and assistant settings from the environment. Schema initialization is always enabled and Hibernate uses `ddl-auto=validate`.
+To run a service directly on the host, set its environment variables and activate `dev` or `prod`; the default profile is `dev`. The LMS `prod` profile disables SQL logging and requires database, Redis, JWT, CORS, and assistant settings. Assistant `prod` requires `INTERNAL_ASSISTANT_KEY`; the AI key may remain empty, in which case model requests return `503 AI_PROVIDER_UNAVAILABLE`. LMS schema initialization is always enabled and Hibernate uses `ddl-auto=validate`.
 
 | Environment variable | Purpose | Example/default |
 | --- | --- | --- |
 | `DB_URL` | Oracle JDBC URL | `jdbc:oracle:thin:@oracle:1521/FREEPDB1` in Compose |
-| `DB_USERNAME`, `DB_PASSWORD` | Oracle credentials | `lms`, set a local password |
-| `JWT_SECRET` | HMAC signing secret | At least 32 random characters |
-| `REDIS_HOST`, `REDIS_PORT` | Redis cache connection | `redis`, `6379` in Compose |
-| `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL` | Token lifetimes | `15m`, `7d` |
+| `DB_USERNAME` | Oracle application user | `lms` |
+| `DB_PASSWORD` | Oracle and application-user password | Random local value in `.env` |
+| `JWT_SECRET` | LMS HMAC signing secret | Random local value, at least 32 characters |
+| `REDIS_HOST` | LMS Redis hostname | `redis` in Compose |
+| `REDIS_PORT` | LMS Redis port | `6379` |
+| `INTERNAL_ASSISTANT_KEY` | Shared secret sent by LMS in `X-Internal-Key` | Random local value shared by both services |
+| `ASSISTANT_URL` | LMS-to-assistant base URL | `http://assistant-service:8081` |
+| `ACCESS_TOKEN_TTL` | LMS access token lifetime | `15m` |
+| `REFRESH_TOKEN_TTL` | LMS refresh token lifetime | `7d` |
+| `ASSISTANT_RATE_LIMIT` | Per-student lesson question count | `10` |
+| `ASSISTANT_RATE_WINDOW` | Assistant question limit window | `1h` |
+| `ASSISTANT_TIMEOUT` | LMS timeout for assistant HTTP calls | `20s` |
 | `CORS_ORIGIN` | Single permitted browser origin | `http://localhost:3000` |
-| `ASSISTANT_URL`, `INTERNAL_ASSISTANT_KEY` | Future assistant service address and shared key | `http://assistant-service:8081` |
-| `ASSISTANT_RATE_LIMIT`, `ASSISTANT_RATE_WINDOW` | Per-student lesson-question budget | `10`, `1h` |
-| `ASSISTANT_TIMEOUT` | Per-call assistant timeout | `20s` |
+| `AI_PROVIDER` | Spring AI chat provider | `google-genai` (or `openai`) |
+| `AI_MODEL` | Model name for the selected provider | `gemini-2.5-flash` by default; set an OpenAI model when selecting `openai` |
+| `AI_API_KEY` | Provider key; deliberately blank in `.env.example` | Fill locally for live model calls |
 
 Dev seeding runs only when `dev` is active and the database has no users. It creates one admin, two instructors, five students, three published courses with three lessons each, and one open cohort. Seed accounts share `RouteLms2026`; change the local development database before exposing it to anyone else.
 
@@ -103,6 +112,12 @@ All paths below are prefixed with `/api/v1`. “Owner” means the associated co
 | `POST` | `/lessons/{id}/ask` | Enrolled student | Ask the assistant about a lesson (10 requests/student/hour) |
 | `POST` | `/assignments/{id}/ai-feedback` | Course instructor | Draft feedback for each ungraded submission |
 
+Assistant service has one separate internal endpoint (not prefixed with `/api/v1`):
+
+| Method | Path | Role | Description |
+| --- | --- | --- | --- |
+| `POST` | `/internal/assist` | LMS service with `X-Internal-Key` | Generate a lesson answer or score-free feedback draft |
+
 ## Security and SQL safety
 
 CSRF protection is disabled because authentication uses stateless bearer tokens in the `Authorization` header, not browser cookies. Browsers do not attach these tokens automatically to cross-site form requests, so they are not ambient credentials.
@@ -115,6 +130,19 @@ If the assistant is down or times out, a lesson question returns `503 ASSISTANT_
 
 ## Validation and API clients
 
-Run all tests with `.\mvnw.cmd verify` (PowerShell) or `bash ./mvnw --batch-mode verify` (CI). The unit and MVC suite runs without Docker; `LmsJourneyIntegrationTest` uses Oracle and Redis Testcontainers and is skipped when no Docker daemon is available. The integration journey covers registration, enrollment, lesson completion, submission, grading, cohort close, and certificate verification with the assistant client mocked.
+Run the LMS checks from `lms-service` with `.\mvnw.cmd --batch-mode verify`, and assistant checks with `.\mvnw.cmd -f ..\assistant-service\pom.xml --batch-mode verify`. Both service test suites use JUnit 5; assistant unit tests mock Spring AI’s `ChatClient.Builder`. `LmsJourneyIntegrationTest` uses Oracle and Redis Testcontainers and is skipped if Docker is unavailable. The requested live register-to-certificate plus assistant-down E2E is pending in environments without Docker; no live provider call is made unless `AI_API_KEY` is set.
 
-Import `postman/route-lms.postman_collection.json` and `postman/route-lms.postman_environment.json` into Postman. The login requests save access tokens automatically; use the setup requests to capture the course, cohort, lesson, assignment, enrollment, and submission IDs required by later requests. Cloud deployment and bonus tasks are out of scope.
+Import `postman/route-lms.postman_collection.json` and `postman/route-lms.postman_environment.json` into Postman. Login requests save access tokens automatically; use the setup requests to capture the IDs needed by later requests.
+
+## Implemented extras
+
+- Slow service calls over `500 ms` are logged through AOP without logging passwords or tokens.
+- Enrollment and certificate events are published and logged by separate listeners.
+- Lesson questions are rate-limited per student; batch AI feedback uses bounded virtual-thread concurrency and continues after individual failures.
+- Redis caches course details for ten minutes; the catalog list remains uncached to avoid high-cardinality and stale-page results.
+
+## Deployment and demo
+
+- Follow [docs/deployment.md](docs/deployment.md) for a production-profile AWS EC2 deployment walkthrough (no cloud resources are created by this project).
+- Follow [docs/demo.md](docs/demo.md) for a timed ten-minute demo and short answers to likely questions.
+- The assistant JSON contract is documented in [docs/assistant-contract.md](docs/assistant-contract.md).
