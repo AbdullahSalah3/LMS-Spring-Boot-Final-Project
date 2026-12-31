@@ -161,7 +161,7 @@ public class CourseService {
     @Transactional(readOnly = true)
     @Cacheable(value = "courses", key = "#id.toString() + ':' + #currentUser.id")
     public CourseDetail detail(Long id, LmsUser currentUser) {
-        Course course = courseRepository.findById(id).orElseThrow(() -> notFound("Course not found"));
+        Course course = courseRepository.findDetailedById(id).orElseThrow(() -> notFound("Course not found"));
         if (course.getStatus() != CourseStatus.PUBLISHED && !isOwnerOrAdmin(course, currentUser)) {
             throw notFound("Course not found");
         }

@@ -1,6 +1,8 @@
 package org.example.lmsservice.catalog.repository;
 
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import org.hibernate.SessionFactory;
 import org.example.lmsservice.catalog.dto.CourseDetail;
 import org.example.lmsservice.catalog.entity.Course;
 import org.example.lmsservice.catalog.entity.Lesson;
@@ -22,7 +24,8 @@ import org.springframework.test.context.ActiveProfiles;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-@DataJpaTest(properties = {"spring.jpa.show-sql=true", "spring.jpa.properties.hibernate.format_sql=false"})
+@DataJpaTest(properties = {"spring.jpa.show-sql=true", "spring.jpa.properties.hibernate.format_sql=false",
+        "spring.jpa.properties.hibernate.generate_statistics=true"})
 @ActiveProfiles("test")
 @Import(CourseDetailQueryTest.CacheTestConfig.class)
 class CourseDetailQueryTest {
@@ -36,6 +39,8 @@ class CourseDetailQueryTest {
     private LessonRepository lessonRepository;
     @Autowired
     private EntityManager entityManager;
+    @Autowired
+    private EntityManagerFactory entityManagerFactory;
 
     @TestConfiguration
     static class CacheTestConfig {
@@ -74,13 +79,16 @@ class CourseDetailQueryTest {
         }
         entityManager.flush();
         entityManager.clear();
+        var statistics = entityManagerFactory.unwrap(SessionFactory.class).getStatistics();
+        statistics.clear();
 
         System.out.println("COURSE_DETAIL_SQL_START");
-        CourseDetail detail = CourseDetail.from(courseRepository.findById(course.getId()).orElseThrow());
+        CourseDetail detail = CourseDetail.from(courseRepository.findDetailedById(course.getId()).orElseThrow());
         System.out.println("COURSE_DETAIL_SQL_END");
 
         assertEquals("Course Instructor", detail.instructorName());
         assertEquals(1, detail.tags().size());
         assertEquals(3, detail.lessons().size());
+        assertEquals(1, statistics.getPrepareStatementCount());
     }
 }
