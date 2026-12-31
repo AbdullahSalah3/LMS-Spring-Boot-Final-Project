@@ -1,0 +1,69 @@
+spring:
+  application:
+    name: assistant-service
+  profiles:
+    default: dev
+  ai:
+    model:
+      chat: ${AI_PROVIDER:google-genai}
+    google:
+      genai:
+        api-key: ${AI_API_KEY:not-configured}
+        chat:
+          options:
+            model: ${AI_MODEL:gemini-2.5-flash}
+    openai:
+      api-key: ${AI_API_KEY:not-configured}
+      chat:
+        options:
+          model: ${AI_MODEL:gpt-4o-mini}
+
+server:
+  port: 8081
+  error:
+    include-message: never
+    include-stacktrace: never
+
+app:
+  internal-key: ${INTERNAL_ASSISTANT_KEY:dev-only-assistant-key}
+  ai:
+    provider: ${AI_PROVIDER:google-genai}
+    model: ${AI_MODEL:gemini-2.5-flash}
+    api-key: ${AI_API_KEY_CONFIGURED:${AI_API_KEY:}}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    org.springframework.ai: WARN
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+logging:
+  level:
+    org.example.assistantservice: INFO
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+app:
+  internal-key: ${INTERNAL_ASSISTANT_KEY}
+logging:
+  level:
+    org.example.assistantservice: INFO
