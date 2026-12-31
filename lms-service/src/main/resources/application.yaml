@@ -29,6 +29,15 @@ spring:
 server:
   port: 8080
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
 app:
   cors-origin: ${CORS_ORIGIN:http://localhost:3000}
   access-token-ttl: ${ACCESS_TOKEN_TTL:15m}
