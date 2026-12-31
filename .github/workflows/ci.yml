@@ -17,7 +17,8 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Test
-        run: bash ./lms-service/mvnw --batch-mode verify
+        working-directory: lms-service
+        run: bash ./mvnw --batch-mode verify
 
   image:
     needs: test
