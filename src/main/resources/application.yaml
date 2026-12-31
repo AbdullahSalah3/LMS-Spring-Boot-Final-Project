@@ -1,3 +1,64 @@
 spring:
   application:
     name: lms-service
+  profiles:
+    default: dev
+  datasource:
+    url: ${DB_URL:jdbc:oracle:thin:@localhost:1521/FREEPDB1}
+    username: ${DB_USERNAME:system}
+    password: ${DB_PASSWORD:route-lms-dev-password}
+    driver-class-name: oracle.jdbc.OracleDriver
+  sql:
+    init:
+      mode: always
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  cache:
+    type: redis
+    redis:
+      time-to-live: 10m
+  jackson:
+    default-property-inclusion: non_null
+
+server:
+  port: 8080
+
+app:
+  cors-origin: ${CORS_ORIGIN:http://localhost:3000}
+  access-token-ttl: ${ACCESS_TOKEN_TTL:15m}
+  refresh-token-ttl: ${REFRESH_TOKEN_TTL:7d}
+  jwt-secret: ${JWT_SECRET:dev-only-secret-change-this-to-a-long-random-value}
+  assistant-url: ${ASSISTANT_URL:http://localhost:8081}
+  internal-assistant-key: ${INTERNAL_ASSISTANT_KEY:dev-only-assistant-key}
+  assistant-rate-limit: ${ASSISTANT_RATE_LIMIT:10}
+  assistant-rate-window: ${ASSISTANT_RATE_WINDOW:1h}
+  assistant-timeout: ${ASSISTANT_TIMEOUT:20s}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  jpa:
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+---
+spring:
+  config:
+    activate:
+      on-profile: prod
+  jpa:
+    show-sql: false
