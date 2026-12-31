@@ -60,5 +60,18 @@ spring:
   config:
     activate:
       on-profile: prod
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT}
   jpa:
     show-sql: false
+app:
+  cors-origin: ${CORS_ORIGIN}
+  jwt-secret: ${JWT_SECRET}
+  assistant-url: ${ASSISTANT_URL}
+  internal-assistant-key: ${INTERNAL_ASSISTANT_KEY}
