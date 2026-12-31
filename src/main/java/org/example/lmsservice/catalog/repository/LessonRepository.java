@@ -7,4 +7,6 @@ public interface LessonRepository extends JpaRepository<Lesson, Long> {
     boolean existsByCourseIdAndOrderIndex(Long courseId, Integer orderIndex);
 
     boolean existsByCourseIdAndOrderIndexGreaterThanEqual(Long courseId, Integer orderIndex);
+
+    long countByCourseId(Long courseId);
 }

@@ -7,6 +7,7 @@ This repository module contains the Route LMS REST API on port `8080`. The assis
 - The existing Spring Boot `4.2.1` version is retained because it supports Java 21 and exceeds the requested Spring Boot 3.4 baseline.
 - The local development profile expects Oracle 23ai Free and Redis from Compose; automated context tests use an isolated H2 database so they can run without Docker.
 - The assistant URL and shared key are configured for the future assistant service, but no assistant-service application or model provider is included in this module.
+- Cohort start dates are accepted from today onward, and the end date must be strictly after the start date.
 
 ## Local persistence foundation
 
