@@ -17,6 +17,7 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Test
+        working-directory: lms-service
         run: bash ./mvnw --batch-mode verify
 
   image:
@@ -28,5 +29,5 @@ jobs:
       - name: Build container image
         uses: docker/build-push-action@v6
         with:
-          context: .
+          context: ./lms-service
           push: false
